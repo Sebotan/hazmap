@@ -1,5 +1,7 @@
 #pragma once
 
+// Font Awesome Free by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright Fonticons, Inc.
+
 struct IconPath {
     float width;
     float height;

@@ -24,7 +24,7 @@ const D2D1_COLOR_F TEXT = gfx::rgba(255, 255, 255);
 const D2D1_COLOR_F DIM = gfx::rgba(255, 255, 255, 0.6f);
 const D2D1_COLOR_F RED = gfx::rgba(0xff, 0x6b, 0x5e);
 
-// lucide icons (ISC)
+// lucide icons (ISC), see THIRD-PARTY-NOTICES.txt
 constexpr char GEAR[] =
     "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51"
     "a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2"

@@ -32,4 +32,6 @@ Needs Visual Studio with the C++ desktop tools. From PowerShell:
 Output goes to `out\`: `Hazmap.exe`, `HazmapInstaller.exe` (with Hazmap packed inside) and
 `hazmap-native-dev.exe` (run with `--dev` to use a separate test profile).
 
+Fonts and icons from other projects are credited in `THIRD-PARTY-NOTICES.txt`.
+
 Hazmap is fan-made and not made by or connected to Facepunch Studios or Valve.
