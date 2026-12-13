@@ -1,0 +1,8 @@
+#include <windows.h>
+
+1 ICON "../assets/hazmap.ico"
+101 RCDATA "../assets/Inter.woff2"
+102 RCDATA "../assets/settings-preview.jpg"
+103 RCDATA "../assets/monuments.json"
+104 RCDATA "../assets/tray.png"
+105 RCDATA "../assets/tray@2x.png"

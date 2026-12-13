@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hazmap · Steam sign-in mockups</title>
+<style>
+  :root {
+    --base: #000; --panel: #1d1f1f; --line: #2a2d2d; --hover: #343838;
+    --text: #fff; --dim: rgba(255,255,255,.5); --faint: rgba(255,255,255,.32);
+    --accent: #5d6f35; --accent-hi: #6f8441; --red: #ce422b; --steam: #1b2838; --steam-hi: #2a475e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b2d31 radial-gradient(1200px 700px at 20% 0%, #3a3d44, transparent); color: var(--text);
+         font: 13px/1.4 "Segoe UI", system-ui, sans-serif; min-height: 100vh; padding: 36px 40px 60px; }
+  h1 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .lede { color: rgba(255,255,255,.6); margin-bottom: 28px; max-width: 760px; }
+  .row { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .tag { font-size: 12px; color: rgba(255,255,255,.7); }
+  .tag b { color: #fff; font-weight: 600; margin-right: 6px; }
+
+  .win { width: 400px; background: var(--base); border: 1px solid #161717; border-radius: 26px; overflow: hidden;
+         box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.4); user-select: none; }
+  .bar { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 20px; }
+  .bar span { font-weight: 600; }
+  .x { width: 30px; height: 30px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; font-size: 11px; cursor: pointer; transition: background .15s; }
+  .x:hover { background: var(--line); }
+  .body { padding: 6px 22px 22px; }
+
+  .link { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0 18px; }
+  .app { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; flex: none; }
+  .app.steam { background: linear-gradient(160deg, var(--steam-hi), var(--steam)); }
+  .app.haz { background: var(--panel); }
+  .app svg { width: 38px; height: 38px; }
+  .times { width: 24px; height: 24px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; color: var(--dim); font-size: 11px; }
+  .dots { display: flex; gap: 5px; }
+  .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--faint); animation: hop 1.4s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes hop { 0%, 60%, 100% { background: var(--faint); transform: none; } 30% { background: var(--accent-hi); transform: translateY(-2px); } }
+
+  .title { text-align: center; font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .sub { text-align: center; color: var(--dim); font-size: 12.5px; margin: 0 12px 18px; }
+
+  .agree { background: var(--panel); border-radius: 14px; padding: 14px 16px 6px; max-height: 176px; overflow-y: auto; font-size: 12px; color: rgba(255,255,255,.72); }
+  .agree::-webkit-scrollbar { width: 10px; } .agree::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 3px solid var(--panel); }
+  .agree h3 { font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+  .agree ol { padding-left: 16px; } .agree li { margin-bottom: 8px; } .agree li::marker { color: var(--faint); }
+
+  .check { display: flex; align-items: center; gap: 10px; margin: 14px 2px 16px; cursor: pointer; font-size: 12.5px; color: rgba(255,255,255,.8); }
+  .box { width: 18px; height: 18px; border-radius: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; transition: background .2s, box-shadow .2s; flex: none; }
+  .box svg { width: 12px; height: 12px; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.34,1.6,.5,1); }
+  .check.on .box { background: var(--accent); box-shadow: none; } .check.on .box svg { opacity: 1; transform: none; }
+
+  .go { width: 100%; height: 44px; border: 0; border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: 10px;
+        font: 600 13px "Segoe UI", sans-serif; color: #fff; cursor: pointer; transition: background .2s, opacity .2s, transform .1s; }
+  .go svg { width: 18px; height: 18px; }
+  .go.steamy { background: linear-gradient(180deg, var(--steam-hi), var(--steam)); }
+  .go.olive { background: var(--accent); } .go.olive:hover { background: var(--accent-hi); }
+  .go:active { transform: scale(.98); }
+  .go[disabled] { opacity: .35; cursor: default; transform: none; }
+  .fine { text-align: center; color: var(--faint); font-size: 11.5px; margin-top: 10px; }
+  .fine a { color: var(--dim); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+  .stack { position: relative; width: 112px; height: 76px; margin: 16px auto 18px; }
+  .stack .app { position: absolute; top: 6px; }
+  .stack .steam { left: 0; transform: rotate(-8deg); }
+  .stack .haz { right: 0; transform: rotate(8deg); box-shadow: -6px 6px 18px rgba(0,0,0,.5); }
+  .stack .chain { position: absolute; left: 50%; top: 50%; translate: -50% -40%; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; box-shadow: 0 0 0 4px var(--base); z-index: 2; }
+  .stack .chain svg { width: 15px; height: 15px; }
+
+  .points { display: flex; flex-direction: column; gap: 2px; background: var(--panel); border-radius: 14px; overflow: hidden; }
+  .point { display: flex; gap: 12px; align-items: flex-start; padding: 11px 14px; font-size: 12px; color: rgba(255,255,255,.72); }
+  .point + .point { border-top: 1px solid var(--line); }
+  .point svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .point b { display: block; color: #fff; font-weight: 500; font-size: 12.5px; margin-bottom: 1px; }
+
+  .acc { background: var(--panel); border-radius: 14px; overflow: hidden; }
+  .acc details + details { border-top: 1px solid var(--line); }
+  .acc summary { list-style: none; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; cursor: pointer; font-size: 12.5px; }
+  .acc summary::-webkit-details-marker { display: none; }
+  .acc summary:hover { background: #252828; }
+  .acc summary svg { width: 12px; height: 12px; transition: transform .25s cubic-bezier(.34,1.45,.5,1); opacity: .5; }
+  .acc details[open] summary svg { transform: rotate(180deg); }
+  .acc p { padding: 0 14px 12px; font-size: 12px; color: rgba(255,255,255,.65); }
+
+  .wait { text-align: center; padding: 8px 0 4px; }
+  .spin { width: 26px; height: 26px; margin: 4px auto 14px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--accent-hi); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ghost { display: inline-flex; height: 30px; align-items: center; padding: 0 14px; border-radius: 15px; background: var(--panel); font-size: 12px; cursor: pointer; margin: 0 3px; transition: background .15s; }
+  .ghost:hover { background: var(--line); }
+
+  .card { width: 300px; height: 300px; border-radius: 22px; padding: 8px; background: #000; box-shadow: 0 5px 4px rgba(0,0,0,.5); }
+  .card .in { height: 100%; border-radius: 14px; background: #161716; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+              box-shadow: inset 0 0 100px rgba(17,17,17,.5); font: 700 13px/17px "Segoe UI", sans-serif; color: rgba(255,255,255,.5); text-align: center; padding: 0 24px; }
+  .card .in svg { width: 18px; height: 18px; opacity: .55; }
+  .card .btn { font-weight: 600; font-size: 12px; color: #fff; padding: 7px 12px; border-radius: 15px; background: rgba(255,255,255,.2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; transition: background .2s; }
+  .card .btn:hover { background: rgba(255,255,255,.3); }
+  .card .btn svg { width: 13px; height: 13px; opacity: 1; }
+
+  .swap { animation: rise .45s cubic-bezier(.34,1.45,.5,1); } @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+  hr.sep { border: 0; border-top: 1px solid rgba(255,255,255,.08); margin: 40px 0 28px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="steam" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-linecap="round"><circle cx="15.6" cy="8.6" r="4.1" stroke-width="1.8"/><circle cx="8.4" cy="16" r="2.7" stroke-width="1.6"/><path d="M10.5 14.3 13 11.4" stroke-width="1.8"/><path d="M2.3 13.2 6.2 14.9" stroke-width="1.6"/></g><circle cx="15.6" cy="8.6" r="1.9" fill="#fff"/></symbol>
+  <symbol id="haz" viewBox="0 0 24 24"><path d="M3.5 6.2 8.6 4l6.8 2.4 5.1-2.2v13.6l-5.1 2.2-6.8-2.4-5.1 2.2Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.6 4v13.6M15.4 6.4v5" stroke="#fff" stroke-width="1.6" opacity=".55"/><path d="M16.3 9.2a3.3 3.3 0 0 0-3.3 3.3c0 2.5 3.3 5.6 3.3 5.6s3.3-3.1 3.3-5.6a3.3 3.3 0 0 0-3.3-3.3Z" fill="#ce422b" stroke="#000" stroke-width="1.1"/><circle cx="16.3" cy="12.5" r="1.1" fill="#000"/></symbol>
+  <symbol id="tick" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="chain" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="chev" viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="#8fa85a" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="#8fa85a"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="#8fa85a" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#8fa85a" stroke-width="1.8"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" fill="none" stroke="#8fa85a" stroke-width="1.8"/><path d="M12 12h9M18 12v3M21 12v2" fill="none" stroke="#8fa85a" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9.5" fill="none" stroke="#8fa85a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path d="M3.5 6.2 8.6 4l6.8 2.4 5.1-2.2v13.6l-5.1 2.2-6.8-2.4-5.1 2.2ZM8.6 4v13.6M15.4 6.4V20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<template id="terms">
+  <h3>Hazmap user agreement</h3>
+  <ol>
+    <li>Hazmap is a fan-made overlay. It isn't made by, or connected to, Facepunch Studios or Valve.</li>
+    <li>You sign in to Rust+, Facepunch's companion service, through Steam's own page. Hazmap never sees your Steam password.</li>
+    <li>Hazmap keeps one Rust+ sign-in key on this PC, encrypted so only your Windows account can read it. Your Steam ID is never saved by itself.</li>
+    <li>With that key Hazmap reads your paired servers, their maps, the server clock and your team's positions. It talks to Facepunch only.</li>
+    <li>Rust+ can change or stop working at any time. Hazmap is provided as is.</li>
+    <li>Remove the account in Settings whenever you like. That deletes the key.</li>
+  </ol>
+</template>
+
+<h1>Steam sign-in — mockups</h1>
+<p class="lede">When you're not signed in, the whole settings window turns into this page. The map card's button now says “Sign in in Settings” and opens it. Everything is clickable: tick the box, then press the button to see the waiting screen. Each window is at its real size (400 px wide).</p>
+
+<div class="row">
+  <div class="col">
+    <div class="tag"><b>A</b>Side by side: icons with hopping dots, agreement you scroll, tick to agree</div>
+    <div class="win" id="A">
+      <div class="bar"><span>Hazmap</span><div class="x">✕</div></div>
+      <div class="body" data-face>
+        <div class="link">
+          <div class="app steam"><svg><use href="#steam"/></svg></div>
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="times">✕</div>
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="app haz"><svg><use href="#haz"/></svg></div>
+        </div>
+        <div class="title">Link Steam to Hazmap</div>
+        <div class="sub">Hazmap uses your Rust+ account to show your server's map, your team and the clock.</div>
+        <div class="agree" data-terms></div>
+        <label class="check" data-check><span class="box"><svg><use href="#tick"/></svg></span>I've read and agree to the Hazmap user agreement</label>
+        <button class="go steamy" disabled data-go><svg><use href="#steam"/></svg>Sign in with Steam</button>
+        <div class="fine">Opens in your browser</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="tag"><b>B</b>Stacked tiles + chain link, agreement as 4 plain points</div>
+    <div class="win" id="B">
+      <div class="bar"><span>Hazmap</span><div class="x">✕</div></div>
+      <div class="body" data-face>
+        <div class="stack">
+          <div class="app steam"><svg><use href="#steam"/></svg></div>
+          <div class="chain"><svg><use href="#chain"/></svg></div>
+          <div class="app haz"><svg><use href="#haz"/></svg></div>
+        </div>
+        <div class="title">Connect your Steam account</div>
+        <div class="sub">One sign-in and your map shows up.</div>
+        <div class="points">
+          <div class="point"><svg><use href="#eye"/></svg><div><b>What Hazmap sees</b>Your paired servers, maps, server clock and team positions.</div></div>
+          <div class="point"><svg><use href="#key"/></svg><div><b>Your password stays with Steam</b>You sign in on Steam's own page, never inside Hazmap.</div></div>
+          <div class="point"><svg><use href="#lock"/></svg><div><b>Stored encrypted</b>One Rust+ key, locked to your Windows account. No Steam ID saved.</div></div>
+          <div class="point"><svg><use href="#out"/></svg><div><b>Remove any time</b>Fan-made, not by Facepunch or Valve. Provided as is.</div></div>
+        </div>
+        <div style="height:16px"></div>
+        <button class="go steamy" data-go><svg><use href="#steam"/></svg>Sign in with Steam</button>
+        <div class="fine">By signing in you agree to the <a data-full>Hazmap user agreement</a></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="tag"><b>C</b>Rail colours: olive button, agreement in fold-out rows</div>
+    <div class="win" id="C">
+      <div class="bar"><span>Hazmap</span><div class="x">✕</div></div>
+      <div class="body" data-face>
+        <div class="link" style="gap:10px">
+          <div class="app steam" style="border-radius:50%"><svg><use href="#steam"/></svg></div>
+          <div style="width:34px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--steam-hi),var(--accent))"></div>
+          <div class="times" style="background:var(--accent);color:#fff">✕</div>
+          <div style="width:34px;height:2px;border-radius:2px;background:var(--accent)"></div>
+          <div class="app haz" style="border-radius:50%"><svg><use href="#haz"/></svg></div>
+        </div>
+        <div class="title">Sign in to see your map</div>
+        <div class="sub">Link the Steam account you play Rust on.</div>
+        <div class="acc">
+          <details><summary>What Hazmap can see<svg><use href="#chev"/></svg></summary><p>The servers you've paired in game, their maps, the server clock and where your team is. Nothing else.</p></details>
+          <details><summary>What's saved on this PC<svg><use href="#chev"/></svg></summary><p>One Rust+ sign-in key, encrypted so only your Windows account can read it. Your Steam ID and password are never saved.</p></details>
+          <details><summary>Who makes Hazmap<svg><use href="#chev"/></svg></summary><p>It's fan-made, not by Facepunch or Valve. Rust+ can change at any time and Hazmap is provided as is.</p></details>
+          <details><summary>Removing your account<svg><use href="#chev"/></svg></summary><p>Press the red icon in Settings. The key is deleted straight away.</p></details>
+        </div>
+        <label class="check" data-check><span class="box"><svg><use href="#tick"/></svg></span>I agree to the Hazmap user agreement</label>
+        <button class="go olive" disabled data-go><svg><use href="#steam"/></svg>Sign in with Steam</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="sep">
+
+<div class="row">
+  <div class="col">
+    <div class="tag"><b>After the click</b>Waiting screen, same for A, B and C</div>
+    <div class="win">
+      <div class="bar"><span>Hazmap</span><div class="x">✕</div></div>
+      <div class="body">
+        <div class="link">
+          <div class="app steam"><svg><use href="#steam"/></svg></div>
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="times">✕</div>
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="app haz"><svg><use href="#haz"/></svg></div>
+        </div>
+        <div class="wait">
+          <div class="spin"></div>
+          <div class="title">Finish signing in in your browser</div>
+          <div class="sub" style="margin-bottom:16px">This window updates by itself when you're done.</div>
+          <span class="ghost">Open it again</span><span class="ghost">Cancel</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="tag"><b>Map card</b>Old button removed; this one opens Settings</div>
+    <div class="card"><div class="in">
+      <svg><use href="#map"/></svg>
+      Sign in to Rust+ to see your map
+      <span class="btn"><svg><use href="#gear"/></svg>Sign in in Settings</span>
+    </div></div>
+  </div>
+</div>
+
+<script>
+  const terms = document.getElementById('terms');
+  document.querySelectorAll('[data-terms]').forEach(el => el.append(terms.content.cloneNode(true)));
+  const waiting = document.querySelector('.wait').closest('.body');
+  document.querySelectorAll('.win[id]').forEach(win => {
+    const face = win.querySelector('[data-face]');
+    const original = face.cloneNode(true);
+    const wire = root => {
+      const check = root.querySelector('[data-check]');
+      const go = root.querySelector('[data-go]');
+      if (check) check.addEventListener('click', e => { e.preventDefault(); check.classList.toggle('on'); go.disabled = !check.classList.contains('on'); });
+      const full = root.querySelector('[data-full]');
+      if (full) full.addEventListener('click', () => {
+        const box = document.createElement('div'); box.className = 'agree swap'; box.style.marginTop = '12px';
+        box.append(terms.content.cloneNode(true)); full.closest('.fine').replaceWith(box);
+      });
+      go.addEventListener('click', () => {
+        const next = waiting.cloneNode(true); next.classList.add('swap');
+        next.querySelectorAll('.ghost')[1].addEventListener('click', () => {
+          const back = original.cloneNode(true); back.classList.add('swap'); win.querySelector('.body').replaceWith(back); wire(back);
+        });
+        win.querySelector('.body').replaceWith(next);
+      });
+    };
+    wire(face);
+  });
+</script>
+</body>
+</html>
