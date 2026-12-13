@@ -12,6 +12,7 @@ struct InstallView {
     InstallStage stage = InstallStage::None;
     int steps = 0;
     bool updating = false;
+    bool uninstalling = false;
     std::wstring problem;
 };
 

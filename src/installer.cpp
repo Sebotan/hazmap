@@ -10,6 +10,7 @@ namespace {
 
 constexpr UINT WM_SETUP = WM_APP + 23;
 constexpr UINT WM_RESET_DONE = WM_APP + 24;
+constexpr UINT WM_UNINSTALL_DONE = WM_APP + 25;
 
 HINSTANCE module = nullptr;
 HWND host = nullptr;
@@ -126,6 +127,20 @@ LRESULT CALLBACK hostProc(HWND handle, UINT message, WPARAM wparam, LPARAM lpara
         refresh();
         return 0;
     }
+    case WM_UNINSTALL_DONE: {
+        const auto result = static_cast<HRESULT>(lparam);
+        leaving = true;
+        if (SUCCEEDED(result)) {
+            window.close();
+            ExitProcess(setup::uninstall());
+        }
+        const std::wstring why = result == HRESULT_FROM_WIN32(ERROR_CANCELLED)
+                                     ? L"Windows permission wasn't given, so nothing was removed. Uninstall again to try again."
+                                     : L"Couldn't remove Hazmap: " + setup::describe(result);
+        MessageBoxW(window.window(), why.c_str(), L"Hazmap", MB_OK | MB_ICONINFORMATION);
+        DestroyWindow(host);
+        return 0;
+    }
     case WM_DESTROY:
         leaving = true;
         window.close();
@@ -146,12 +161,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     const auto arg = [&](int i) { return std::wstring(i < count ? args[i] : L""); };
     const auto number = [&](int i) { return static_cast<unsigned long long>(std::wcstoull(arg(i).c_str(), nullptr, 10)); };
     bool reset = false;
+    bool removing = false;
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     for (int i = 1; i < count; ++i) {
         const std::wstring flag = args[i];
         if (flag == L"--machine-install") return setup::machineInstall(reinterpret_cast<HWND>(number(i + 1)), static_cast<UINT>(number(i + 2)));
         if (flag == L"--machine-reset") return setup::machineReset();
-        if (flag == L"--uninstall") return setup::uninstall();
+        if (flag == L"--uninstall") removing = true;
         if (flag == L"--test-sign") return setup::testSign(arg(i + 1));
         if (flag == L"--reset") reset = true;
         if (flag == L"--after") {
@@ -162,13 +178,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         }
     }
     LocalFree(args);
+    if (removing && !setup::alwaysOnTopInstalled()) return setup::uninstall();
 
     HANDLE single = CreateMutexW(nullptr, TRUE, L"Local\\HazmapInstaller");
     if (GetLastError() == ERROR_ALREADY_EXISTS) return 0;
-    logLine(reset ? "installer starting (reset)" : "installer starting");
+    logLine(removing ? "installer starting (uninstall)" : reset ? "installer starting (reset)" : "installer starting");
 
     bool update = false;
-    if (!reset) {
+    if (!reset && !removing) {
         if (const auto hazmap = setup::installedHazmap(); !hazmap.empty()) {
             if (setup::installedIsCurrent()) {
                 setup::launch(hazmap, L"");
@@ -197,12 +214,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     RegisterClassW(&hostClass);
     host = CreateWindowExW(WS_EX_TOOLWINDOW, hostClass.lpszClassName, L"Hazmap installer", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     wire();
-    if (reset || update) install.stage = InstallStage::Prompt;
+    if (reset || update || removing) install.stage = InstallStage::Prompt;
     install.updating = update;
+    install.uninstalling = removing;
     window.open(module, view());
     if (update) {
         setup::bringToFront(window.window());
         setup::startInstall(host, WM_SETUP, window.window());
+    }
+    if (removing) {
+        const HWND owner = window.window();
+        setup::bringToFront(owner);
+        std::thread([owner] {
+            const HRESULT result = setup::removeAlwaysOnTop(owner);
+            PostMessageW(host, WM_UNINSTALL_DONE, 0, static_cast<LPARAM>(result));
+        }).detach();
     }
     if (reset) {
         const HWND owner = window.window();

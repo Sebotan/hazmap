@@ -32,6 +32,8 @@ void bringToFront(HWND window);
 HRESULT installPlain();
 void finishInstall(const std::filesystem::path& hazmap);
 HRESULT resetAll(HWND owner);
+bool alwaysOnTopInstalled();
+HRESULT removeAlwaysOnTop(HWND owner);
 int uninstall();
 
 int machineInstall(HWND window, UINT message);

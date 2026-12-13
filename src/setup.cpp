@@ -651,10 +651,23 @@ HRESULT resetAll(HWND owner) {
     return S_OK;
 }
 
+bool alwaysOnTopInstalled() {
+    return present(topFolder()) || certificateInstalled();
+}
+
+// ask for permission before deleting anything, so saying no leaves hazmap whole
+HRESULT removeAlwaysOnTop(HWND owner) {
+    if (!alwaysOnTopInstalled()) return S_OK;
+    const DWORD code = runElevatedAndWait(owner, L"--machine-reset");
+    if (code != 0) logLine("uninstall: always-on-top not removed (" + narrow(describe(code)) + ")");
+    return static_cast<HRESULT>(code);
+}
+
 int uninstall() {
     closeRunningHazmap();
+    logLine("uninstalling");
     wipeUserData();
-    resetAll(nullptr);
+    deleteWithRetry(plainExe());
     removeEntries();
     const auto installer = installerPath();
     if (samePath(selfPath(), installer)) {
@@ -716,6 +729,7 @@ int machineInstall(HWND window, UINT message) {
 }
 
 int machineReset() {
+    closeRunningHazmap();
     const HRESULT result = removeCertificates();
     if (FAILED(result)) return static_cast<int>(result);
     forgetPendingDeletes(topFolder());

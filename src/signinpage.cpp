@@ -89,8 +89,14 @@ constexpr wchar_t WORK_TITLE[] = L"Installing always-on-top";
 constexpr wchar_t WORK_SUB[] = L"This takes a few seconds.";
 constexpr wchar_t UPDATE_TITLE[] = L"Updating Hazmap";
 constexpr wchar_t UPDATE_PROMPT_SUB[] = L"Click Yes on the Windows prompt to update Hazmap.";
+constexpr wchar_t UNINSTALL_PROMPT_SUB[] = L"Click Yes on the Windows prompt to remove Hazmap.";
 constexpr wchar_t DONE_TITLE[] = L"Always-on-top is on";
 constexpr wchar_t DONE_SUB[] = L"Hazmap now stays above Rust. Next, link your Steam account.";
+
+const wchar_t* promptSub(const InstallView& install) {
+    if (install.uninstalling) return UNINSTALL_PROMPT_SUB;
+    return install.updating ? UPDATE_PROMPT_SUB : PROMPT_SUB;
+}
 
 float heightOf(IDWriteTextLayout* layout, float lineHeight) {
     DWRITE_TEXT_METRICS metrics{};
@@ -191,7 +197,7 @@ float SettingsWindow::signInHeight() {
         syncInstall(nowSeconds());
         if (installFace == InstallFace::Prompt) {
             const float card = 12 + std::max(30.0f, heightOf(paragraph(PROMPT_CARD, 12.5f, DWRITE_FONT_WEIGHT_MEDIUM, CARD_TEXT, 17.5f, false), 17.5f) + 16.8f) + 12;
-            return TOP + 10 + 26 + 14 + title(PROMPT_TITLE) + 4 + sub(view.install.updating ? UPDATE_PROMPT_SUB : PROMPT_SUB) + 14 + card + 22 + 1;
+            return TOP + 10 + 26 + 14 + title(PROMPT_TITLE) + 4 + sub(promptSub(view.install)) + 14 + card + 22 + 1;
         }
         if (installFace == InstallFace::Working) return TOP + 12 + title(view.install.updating ? UPDATE_TITLE : WORK_TITLE) + 4 + sub(WORK_SUB) + 12 + 12 + 4 * LIST_ROW + 22 + 1;
         return TOP + 14 + 52 + 14 + title(DONE_TITLE) + 4 + sub(DONE_SUB) + 16 + 44 + 22 + 1;
@@ -418,8 +424,8 @@ void SettingsWindow::paintInstall(ID2D1DeviceContext* context, const D2D1_MATRIX
         y += 10;
         spinner({WIDTH / 2, y + 13}, 11.75f, 2.5f, 0.9f);
         y += 26 + 14;
-        paragraph(view.install.updating ? UPDATE_PROMPT_SUB : PROMPT_SUB, 12.5f, DWRITE_FONT_WEIGHT_NORMAL, SUB_WIDTH, 17.5f, true)->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD, {6, 3});
-        heading(PROMPT_TITLE, view.install.updating ? UPDATE_PROMPT_SUB : PROMPT_SUB);
+        paragraph(promptSub(view.install), 12.5f, DWRITE_FONT_WEIGHT_NORMAL, SUB_WIDTH, 17.5f, true)->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD, {6, 3});
+        heading(PROMPT_TITLE, promptSub(view.install));
         y += 14;
         IDWriteTextLayout* question = paragraph(PROMPT_CARD, 12.5f, DWRITE_FONT_WEIGHT_MEDIUM, CARD_TEXT, 17.5f, false);
         const float textHeight = heightOf(question, 17.5f) + 16.8f;
