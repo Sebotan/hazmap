@@ -15,6 +15,7 @@ constexpr char PROTOCOL_VERSION[] = "1796442656035";
 constexpr double MARKERS_EVERY = 3;
 constexpr double TEAM_EVERY = 30;
 constexpr double TIME_EVERY = 67;
+constexpr double INFO_EVERY = 30;
 constexpr double CALL_TIMEOUT = 15;
 constexpr double MAP_TIMEOUT = 60;
 
@@ -125,6 +126,17 @@ void RustPlus::switchServer(const std::string& id) {
 
 void RustPlus::refreshServers() {
     post(Resync);
+}
+
+void RustPlus::setPaused(bool on) {
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        if (paused == on) return;
+        paused = on;
+        commands |= on ? Pause : Wake;
+    }
+    wake.notify_all();
+    logLine(on ? "rust+ paused, rust is closed" : "rust+ resumed");
 }
 
 LiveData RustPlus::snapshot() {
@@ -311,6 +323,7 @@ bool RustPlus::loadMap(const ServerEntry& server) {
                             std::to_string(info->info->wipeTime);
     {
         std::lock_guard<std::mutex> guard(lock);
+        live.info = *info->info;
         if (live.map.key == key && live.map.image) return true;
     }
     MapData map;
@@ -348,8 +361,19 @@ unsigned RustPlus::session(const ServerEntry& server) {
         double nextMarkers = 0;
         double nextTeam = 0;
         double nextTime = 0;
+        double nextInfo = nowSeconds() + INFO_EVERY;
         for (;;) {
             const double now = nowSeconds();
+            if (now >= nextInfo) {
+                const auto reply = call(server, RequestKind::Info, CALL_TIMEOUT);
+                if (!reply) break;
+                {
+                    std::lock_guard<std::mutex> guard(lock);
+                    if (reply->info) live.info = *reply->info;
+                }
+                notify();
+                nextInfo = now + INFO_EVERY;
+            }
             if (now >= nextTime) {
                 const auto reply = call(server, RequestKind::Time, CALL_TIMEOUT);
                 if (!reply) break;
@@ -378,7 +402,7 @@ unsigned RustPlus::session(const ServerEntry& server) {
                 loadPlayerProfiles();
                 nextMarkers = now + MARKERS_EVERY;
             }
-            const double next = std::min({nextMarkers, nextTeam, nextTime});
+            const double next = std::min({nextMarkers, nextTeam, nextTime, nextInfo});
             result = waitFor(next - nowSeconds());
             if (result != None && result != Wake) break;
             result = None;
@@ -444,6 +468,15 @@ void RustPlus::run() {
         }
         const bool resync = pending & Resync;
         pending = None;
+
+        {
+            std::unique_lock<std::mutex> guard(lock);
+            if (paused) {
+                guard.unlock();
+                pending = waitFor(3600) | (resync ? Resync : None);
+                continue;
+            }
+        }
 
         {
             std::unique_lock<std::mutex> guard(lock);

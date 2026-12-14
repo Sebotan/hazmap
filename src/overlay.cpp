@@ -88,6 +88,7 @@ bool Overlay::create(HINSTANCE module) {
     map.setColours(settings.colours);
     map.setLayers(settings.grid, settings.gridLabels, settings.tunnels);
     map.setPlayerScale(settings.players / 100.0f);
+    map.setBadges(settings.clock, settings.playerCount);
     for (int i = 0; i < 6; ++i) {
         buttonScale[i].jump(0.6f);
         buttonOpacity[i].jump(0);
@@ -158,6 +159,12 @@ void Overlay::coloursChanged() {
 void Overlay::playersChanged() {
     map.setPlayerScale(store::get().players / 100.0f);
     schedule();
+}
+
+void Overlay::badgesChanged() {
+    const Settings& settings = store::get();
+    map.setBadges(settings.clock, settings.playerCount);
+    paint();
 }
 
 void Overlay::assetsChanged() {
@@ -459,7 +466,7 @@ void Overlay::paint() {
             ComPtr<ID2D1RoundedRectangleGeometry> clip;
             gfx::d2d()->CreateRoundedRectangleGeometry(mapShape, &clip);
             context->PushLayer(D2D1::LayerParameters1(D2D1::InfiniteRect(), clip.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, squareTransform), nullptr);
-            map.drawClock(context, mapBitmap.Get(), D2D1::Matrix3x2F::Translation(box.left, box.top) * squareTransform, now);
+            map.drawBadges(context, mapBitmap.Get(), D2D1::Matrix3x2F::Translation(box.left, box.top) * squareTransform, now);
             context->SetTransform(squareTransform);
             context->PopLayer();
         } else {

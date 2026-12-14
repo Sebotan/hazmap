@@ -6,6 +6,8 @@
 
 #include <unordered_map>
 
+struct IconPath;
+
 class MapView {
 public:
     void resize(float side, float scale);
@@ -13,6 +15,10 @@ public:
     void setColours(Colours colours);
     void setLayers(bool grid, bool labels, bool tunnels);
     void setPlayerScale(float scale) { playerScale = scale; }
+    void setBadges(bool clock, bool count) {
+        showClock = clock;
+        showCount = count;
+    }
     bool ready() const { return image != nullptr; }
 
     void pointerDown(float x, float y);
@@ -25,11 +31,13 @@ public:
 
     bool step(double now);
     void draw(ID2D1DeviceContext* context, double now);
-    void drawClock(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D1_MATRIX_3X2_F& origin, double now);
+    void drawBadges(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D1_MATRIX_3X2_F& origin, double now);
     void forget() { owner = nullptr; }
 
 private:
     float playerScale = 1;
+    bool showClock = true;
+    bool showCount = true;
     struct Glide {
         float startX, startY, startRotation;
         float targetX, targetY, targetRotation;
@@ -109,5 +117,7 @@ private:
     void drawGrid(ID2D1DeviceContext* context);
     void drawMarkers(ID2D1DeviceContext* context, double now, float dt);
     void drawNotes(ID2D1DeviceContext* context, const std::vector<MapNote>& notes, bool leader);
+    void drawPill(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D1_MATRIX_3X2_F& origin, bool onRight, const std::wstring& label,
+                  const std::wstring& extra, const char* key, const IconPath* glyph);
     void drawLabel(ID2D1DeviceContext* context, const std::wstring& label, float x, float y, float padding);
 };

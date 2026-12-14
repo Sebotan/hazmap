@@ -87,6 +87,9 @@ ServerInfo readInfo(ProtoReader reader) {
         case 4: info.map = reader.string(); break;
         case 5: info.mapSize = static_cast<std::uint32_t>(reader.varint()); break;
         case 6: info.wipeTime = static_cast<std::uint32_t>(reader.varint()); break;
+        case 7: info.players = static_cast<std::uint32_t>(reader.varint()); break;
+        case 8: info.maxPlayers = static_cast<std::uint32_t>(reader.varint()); break;
+        case 9: info.queued = static_cast<std::uint32_t>(reader.varint()); break;
         case 10: info.seed = static_cast<std::uint32_t>(reader.varint()); break;
         }
     }

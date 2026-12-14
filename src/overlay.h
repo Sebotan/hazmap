@@ -35,6 +35,7 @@ public:
     void update(const LiveData& data);
     void coloursChanged();
     void playersChanged();
+    void badgesChanged();
     void hold(bool on);
     void assetsChanged();
     HWND window() const { return handle; }

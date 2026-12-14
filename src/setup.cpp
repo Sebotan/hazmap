@@ -24,6 +24,7 @@ constexpr wchar_t EXE_NAME[] = L"Hazmap.exe";
 constexpr wchar_t INSTALLER_NAME[] = L"HazmapInstaller.exe";
 constexpr wchar_t SHORTCUT_NAME[] = L"Hazmap.lnk";
 constexpr wchar_t UNINSTALL_KEY[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Hazmap";
+constexpr wchar_t RUN_KEY[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t HOST_CLASS[] = L"HazmapNativeHost";
 constexpr int EMBEDDED_HAZMAP = 106;
 constexpr wchar_t PROVIDER[] = MS_ENH_RSA_AES_PROV_W;
@@ -518,6 +519,16 @@ void wipeUserData() {
     std::error_code error;
     std::filesystem::remove_all(dataFolder(), error);
     std::filesystem::remove_all(logFolder(), error);
+    if (!isDev()) RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, L"Hazmap");
+}
+
+void startWithWindows(bool on) {
+    if (!on) {
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, L"Hazmap");
+        return;
+    }
+    const std::wstring command = L"\"" + selfPath().wstring() + L"\"";
+    RegSetKeyValueW(HKEY_CURRENT_USER, RUN_KEY, L"Hazmap", REG_SZ, command.c_str(), static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t)));
 }
 
 std::filesystem::path installerPath() {

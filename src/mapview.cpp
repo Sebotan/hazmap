@@ -756,32 +756,57 @@ void MapView::draw(ID2D1DeviceContext* context, double now) {
     if (vignette) context->DrawBitmap(vignette.Get(), {0, 0, side, side});
 }
 
-void MapView::drawClock(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D1_MATRIX_3X2_F& origin, double now) {
+namespace {
+constexpr IconPath people{24, 24, "M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0ZM1.5 21v-1.5A5.5 5.5 0 0 1 7 14h4a5.5 5.5 0 0 1 5.5 5.5V21ZM14.5 7.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0ZM18 13.2a5 5 0 0 1 4.5 5V21h-4.3v-1.5a7 7 0 0 0-1.6-4.6Z"};
+}
+
+void MapView::drawBadges(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D1_MATRIX_3X2_F& origin, double now) {
     if (!clockFont) return;
-    const double hours = clockHours(now);
-    std::wstring label = L"Loading";
-    bool showIcon = false;
-    if (live.time) {
-        if (hours >= 0) {
-            const int h = (int)hours;
-            const int m = static_cast<int>(60 * (hours - h));
-            wchar_t buffer[8];
-            swprintf_s(buffer, L"%02d:%02d", h, m);
-            label = buffer;
-        } else {
-            label.clear();
+    if (showClock) {
+        const double hours = clockHours(now);
+        std::wstring label = L"Loading";
+        const char* key = nullptr;
+        const IconPath* glyph = nullptr;
+        if (live.time) {
+            if (hours >= 0) {
+                const int h = (int)hours;
+                const int m = static_cast<int>(60 * (hours - h));
+                wchar_t buffer[8];
+                swprintf_s(buffer, L"%02d:%02d", h, m);
+                label = buffer;
+            } else {
+                label.clear();
+            }
+            const bool day = !isNightOnServer(now);
+            key = day ? "sun" : "moon";
+            glyph = day ? &icons::sun : &icons::moon;
         }
-        showIcon = true;
+        drawPill(context, map, origin, false, label, L"", key, glyph);
     }
+    if (showCount && live.info && live.info->maxPlayers) {
+        const std::wstring label = std::to_wstring(live.info->players) + L"/" + std::to_wstring(live.info->maxPlayers);
+        const std::wstring queue = live.info->queued ? L"+" + std::to_wstring(live.info->queued) : L"";
+        drawPill(context, map, origin, true, label, queue, "people", &people);
+    }
+}
+
+void MapView::drawPill(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D1_MATRIX_3X2_F& origin, bool onRight, const std::wstring& label,
+                       const std::wstring& extra, const char* key, const IconPath* glyph) {
     IDWriteTextLayout* layout = text(clockFont.Get(), label, L"clock");
     if (!layout) return;
+    IDWriteTextLayout* more = extra.empty() ? nullptr : text(clockFont.Get(), extra, L"clock");
     DWRITE_TEXT_METRICS metrics{};
     layout->GetMetrics(&metrics);
+    DWRITE_TEXT_METRICS moreMetrics{};
+    if (more) more->GetMetrics(&moreMetrics);
     const float iconSize = 12 * dpr;
     const float gap = 5 * dpr;
-    const float width = 8 * dpr * 2 + (showIcon ? iconSize + gap : 0) + metrics.widthIncludingTrailingWhitespace;
+    const float extraGap = 4 * dpr;
+    const float width = 8 * dpr * 2 + (glyph ? iconSize + gap : 0) + metrics.widthIncludingTrailingWhitespace +
+                        (more ? extraGap + moreMetrics.widthIncludingTrailingWhitespace : 0);
     const float height = 22 * dpr;
-    const D2D1_RECT_F box{7 * dpr, 7 * dpr, 7 * dpr + width, 7 * dpr + height};
+    const float left = onRight ? side - 7 * dpr - width : 7 * dpr;
+    const D2D1_RECT_F box{left, 7 * dpr, left + width, 7 * dpr + height};
     const D2D1_ROUNDED_RECT pill{box, 11 * dpr, 11 * dpr};
 
     context->SetTransform(origin);
@@ -802,17 +827,15 @@ void MapView::drawClock(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D
     context->FillRoundedRectangle(pill, brush.Get());
     brush->SetColor(D2D1::ColorF(D2D1::ColorF::White));
     float x = box.left + 8 * dpr;
-    if (showIcon) {
-        const bool day = !isNightOnServer(now);
-        const IconPath& path = day ? icons::sun : icons::moon;
-        ID2D1PathGeometry* glyph = icon(day ? "sun" : "moon", path.data);
-        const float scale = iconSize / std::max(path.width, path.height);
-        const float drawnWidth = path.width * scale;
-        const float drawnHeight = path.height * scale;
+    if (glyph) {
+        ID2D1PathGeometry* shapeGlyph = icon(key, glyph->data);
+        const float scale = iconSize / std::max(glyph->width, glyph->height);
+        const float drawnWidth = glyph->width * scale;
+        const float drawnHeight = glyph->height * scale;
         const float iconTop = box.top + (height - iconSize) / 2;
         context->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale) *
                               D2D1::Matrix3x2F::Translation(x + (iconSize - drawnWidth) / 2, iconTop + (iconSize - drawnHeight) / 2) * origin);
-        context->FillGeometry(glyph, brush.Get());
+        context->FillGeometry(shapeGlyph, brush.Get());
         context->SetTransform(origin);
         x += iconSize + gap;
     }
@@ -822,4 +845,8 @@ void MapView::drawClock(ID2D1DeviceContext* context, ID2D1Bitmap* map, const D2D
     const float lineBox = 14 * dpr;
     const float textTop = box.top + 4 * dpr + (lineBox - line.height) / 2;
     context->DrawTextLayout({x, textTop}, layout, brush.Get());
+    if (more) {
+        brush->SetColor({1, 1, 1, 0.6f});
+        context->DrawTextLayout({x + metrics.widthIncludingTrailingWhitespace + extraGap, textTop}, more, brush.Get());
+    }
 }

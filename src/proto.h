@@ -84,6 +84,9 @@ struct ServerInfo {
     std::uint32_t mapSize = 0;
     std::uint32_t seed = 0;
     std::uint32_t wipeTime = 0;
+    std::uint32_t players = 0;
+    std::uint32_t maxPlayers = 0;
+    std::uint32_t queued = 0;
 };
 
 enum class NoteType { Death = 0, PointOfInterest = 1 };

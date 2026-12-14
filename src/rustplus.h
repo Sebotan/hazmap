@@ -42,6 +42,7 @@ struct LiveData {
     double markersAt = 0;
     std::optional<ServerTime> time;
     double timeAt = 0;
+    std::optional<ServerInfo> info;
     TeamInfo team;
     std::map<std::uint64_t, std::shared_ptr<const Profile>> players;
 };
@@ -55,10 +56,11 @@ public:
     void cancelLogin();
     void switchServer(const std::string& id);
     void refreshServers();
+    void setPaused(bool on);
     LiveData snapshot();
 
 private:
-    enum Command : unsigned { None = 0, Wake = 1, Resync = 2, Reconnect = 4, Quit = 8, SignIn = 16, SignOut = 32 };
+    enum Command : unsigned { None = 0, Wake = 1, Resync = 2, Reconnect = 4, Quit = 8, SignIn = 16, SignOut = 32, Pause = 64 };
 
     HWND notifyWindow = nullptr;
     UINT notifyMessage = 0;
@@ -68,6 +70,7 @@ private:
     std::mutex lock;
     std::condition_variable wake;
     unsigned commands = None;
+    bool paused = false;
     LiveData live;
     std::string token;
 

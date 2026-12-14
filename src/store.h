@@ -15,6 +15,9 @@ struct Settings {
     bool gridLabels = true;
     bool tunnels = true;
     bool topmostSkipped = false;
+    bool withRust = false;
+    bool clock = true;
+    bool playerCount = true;
 };
 
 namespace store {

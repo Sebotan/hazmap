@@ -20,6 +20,7 @@ bool alwaysOnTop();
 std::wstring describe(LPARAM code);
 bool launch(const std::filesystem::path& exe, const std::wstring& extra);
 void wipeUserData();
+void startWithWindows(bool on);
 std::filesystem::path installerPath();
 
 std::filesystem::path topExe();

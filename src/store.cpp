@@ -52,6 +52,9 @@ Settings load() {
     settings.gridLabels = json["gridLabels"].type != Json::Type::Bool || json["gridLabels"].boolean;
     settings.tunnels = json["tunnels"].type != Json::Type::Bool || json["tunnels"].boolean;
     settings.topmostSkipped = json["topmostSkipped"].type == Json::Type::Bool && json["topmostSkipped"].boolean;
+    settings.withRust = json["withRust"].type == Json::Type::Bool && json["withRust"].boolean;
+    settings.clock = json["clock"].type != Json::Type::Bool || json["clock"].boolean;
+    settings.playerCount = json["playerCount"].type != Json::Type::Bool || json["playerCount"].boolean;
     return settings;
 }
 
@@ -66,7 +69,10 @@ void save(const Settings& settings) {
     text += std::string("  \"grid\": ") + (settings.grid ? "true" : "false") + ",\n";
     text += std::string("  \"gridLabels\": ") + (settings.gridLabels ? "true" : "false") + ",\n";
     text += std::string("  \"tunnels\": ") + (settings.tunnels ? "true" : "false") + ",\n";
-    text += std::string("  \"topmostSkipped\": ") + (settings.topmostSkipped ? "true" : "false") + "\n}\n";
+    text += std::string("  \"topmostSkipped\": ") + (settings.topmostSkipped ? "true" : "false") + ",\n";
+    text += std::string("  \"withRust\": ") + (settings.withRust ? "true" : "false") + ",\n";
+    text += std::string("  \"clock\": ") + (settings.clock ? "true" : "false") + ",\n";
+    text += std::string("  \"playerCount\": ") + (settings.playerCount ? "true" : "false") + "\n}\n";
     if (!writeFile(settingsFile(), Bytes(text.begin(), text.end()))) logLine("could not save settings");
 }
 

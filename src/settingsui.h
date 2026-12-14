@@ -31,6 +31,7 @@ public:
     std::function<void(int size, int x, int y)> onSize;
     std::function<void(Colours colours)> onColours;
     std::function<void(int percent)> onPlayers;
+    std::function<void(int option)> onOption;
     std::function<void(const std::string& id)> onServer;
     std::function<void()> onRefresh;
     std::function<void()> onPair;
@@ -51,7 +52,7 @@ public:
     static LRESULT CALLBACK proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 private:
-    enum class Part { None, Close, Title, ServerHead, ServerRow, ServerPair, Monitor, Square, Slider, Colour, Logout, Cancel, Remove, SignIn, Agree, Go, Terms, OpenAgain, StopWaiting, Skip, Continue, Help };
+    enum class Part { None, Close, Title, ServerHead, ServerRow, ServerPair, Monitor, Square, Slider, Colour, Logout, Cancel, Remove, SignIn, Agree, Go, Terms, OpenAgain, StopWaiting, Skip, Continue, Help, Option };
     struct Region {
         Part part;
         int index;
@@ -104,6 +105,7 @@ private:
     std::array<Tween, 2> thumbRing{Tween{0}, Tween{0}}, thumbScale{Tween{1}, Tween{1}};
     Tween pill{0};
     std::array<Tween, 3> segText;
+    std::array<Tween, 3> optionOn;
     AccountFace face = AccountFace::In;
     Tween faceMain{0}, faceConfirm{1}, faceOut{1};
     Tween closeHover{0};

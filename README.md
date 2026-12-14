@@ -17,7 +17,9 @@ Click "More info", then "Run anyway".
 - `HazmapInstaller.exe` sets Hazmap up. It can install an always-on-top copy: it makes a code-signing
   certificate that exists only on that PC, signs Hazmap with it, deletes the private key, and places
   the signed copy in Program Files so Windows lets it sit above full-screen games.
-- `Hazmap.exe` is the overlay itself: the map, your team, the server clock and Settings.
+- `Hazmap.exe` is the overlay itself: the map, your team, the server clock, the player count and queue, and Settings.
+- Options in Settings: turn the clock and player count on or off, and "With Rust" which starts Hazmap
+  with Windows and only shows the map while Rust is open.
 - Running a newer installer updates an installed Hazmap and keeps the sign-in and settings.
 - Logging out removes the sign-in, settings, the installed copy and the certificate.
 

@@ -8,12 +8,14 @@
 
 #include <objbase.h>
 #include <shellapi.h>
+#include <tlhelp32.h>
 
 namespace {
 
 constexpr UINT WM_TRAY = WM_APP + 20;
 constexpr UINT WM_RUST = WM_APP + 21;
 constexpr UINT WM_ASSETS = WM_APP + 22;
+constexpr UINT_PTR RUST_TIMER = 1;
 constexpr wchar_t RUST_PLUS[] = L"https://app.playrust.com/";
 // TODO pairing help page
 constexpr wchar_t HELP_PAGE[] = L"";
@@ -27,6 +29,31 @@ TrayMenu trayMenu;
 LiveData live;
 NOTIFYICONDATAW tray{};
 bool loggingOut = false;
+bool rustOpen = true;
+
+bool rustRunning() {
+    HANDLE list = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (list == INVALID_HANDLE_VALUE) return true;
+    PROCESSENTRY32W entry{sizeof entry};
+    bool found = false;
+    for (BOOL more = Process32FirstW(list, &entry); more && !found; more = Process32NextW(list, &entry)) {
+        found = _wcsicmp(entry.szExeFile, L"RustClient.exe") == 0;
+    }
+    CloseHandle(list);
+    return found;
+}
+
+// with rust on we just hide and go quiet when the game isnt running
+void watchRust() {
+    const bool waiting = store::get().withRust;
+    if (waiting) SetTimer(host, RUST_TIMER, 2000, nullptr);
+    else KillTimer(host, RUST_TIMER);
+    const bool open = !waiting || rustRunning();
+    if (open != rustOpen) logLine(open ? "rust opened" : "waiting for rust");
+    rustOpen = open;
+    overlay.hold(!open);
+    rust.setPaused(!open);
+}
 
 SettingsView settingsView() {
     SettingsView view;
@@ -157,6 +184,20 @@ void wireSettings() {
         overlay.playersChanged();
         refreshSettings();
     };
+    settings.onOption = [](int option) {
+        Settings next = store::get();
+        if (option == 0) next.withRust = !next.withRust;
+        if (option == 1) next.clock = !next.clock;
+        if (option == 2) next.playerCount = !next.playerCount;
+        store::set(next);
+        if (option == 0) {
+            if (!isDev()) setup::startWithWindows(next.withRust);
+            watchRust();
+        } else {
+            overlay.badgesChanged();
+        }
+        refreshSettings();
+    };
     settings.onServer = [](const std::string& id) { rust.switchServer(id); };
     settings.onRefresh = [] { rust.refreshServers(); };
     settings.onPair = [] { openWeb(RUST_PLUS); };
@@ -185,6 +226,9 @@ LRESULT CALLBACK hostProc(HWND window, UINT message, WPARAM wparam, LPARAM lpara
         if (live.state == LinkState::Login && !wasSignedOut && !settings.isOpen()) settings.open(module, settingsView());
         return 0;
     }
+    case WM_TIMER:
+        if (wparam == RUST_TIMER) watchRust();
+        return 0;
     case WM_ASSETS:
         assets::install();
         overlay.assetsChanged();
@@ -246,6 +290,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 1;
     }
     addTray();
+    if (!isDev()) setup::startWithWindows(store::get().withRust);
+    watchRust();
     rust.start(host, WM_RUST);
     if (wcsstr(GetCommandLineW(), L"--settings")) settings.open(module, settingsView());
 

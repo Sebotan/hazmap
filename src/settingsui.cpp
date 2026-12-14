@@ -33,6 +33,9 @@ const D2D1_COLOR_F RED = gfx::rgba(0xff, 0x6b, 0x5e);
 constexpr char SUN_DOT[] = "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4";
 constexpr char MOON[] = "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z";
 constexpr char AUTO_HALF[] = "M12 4a8 8 0 0 1 0 16Z";
+constexpr char POWER[] = "M12 3v8M17.7 6.6a8 8 0 1 1-11.4 0";
+constexpr char CLOCK[] = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2";
+constexpr char PEOPLE[] = "M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M5 7.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0M22 20v-1.5a4 4 0 0 0-3-3.87M16 3.63a4 4 0 0 1 0 7.75";
 constexpr char LOGOUT[] = "M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9.5";
 constexpr char CHEVRON[] = "M2.5 4.5 6 8l3.5-3.5";
 constexpr char CHECK[] = "M2.5 6.2 5 8.6 9.5 3.6";
@@ -81,6 +84,8 @@ void SettingsWindow::open(HINSTANCE module, const SettingsView& next) {
     previewNight.jump(stateColours == Colours::Night ? 1.0f : 0.0f);
     pill.jump(static_cast<float>(static_cast<int>(stateColours)));
     for (int i = 0; i < 3; ++i) segText[i].jump(i == static_cast<int>(stateColours) ? 1.0f : 0.0f);
+    const bool options[] = {view.settings.withRust, view.settings.clock, view.settings.playerCount};
+    for (int i = 0; i < 3; ++i) optionOn[i].jump(options[i] ? 1.0f : 0.0f);
 
     MONITORINFO info{sizeof info};
     GetMonitorInfoW(monitor, &info);
@@ -125,6 +130,10 @@ void SettingsWindow::syncFromView() {
         pill.set(static_cast<float>(static_cast<int>(stateColours)), now, 0.28f, ease::bounce);
         previewNight.set(stateColours == Colours::Night ? 1.0f : 0.0f, now, 0.8f, ease::standard);
         for (int i = 0; i < 3; ++i) segText[i].set(i == static_cast<int>(stateColours) ? 1.0f : 0.0f, now, 0.2f, ease::standard);
+    }
+    const bool options[] = {view.settings.withRust, view.settings.clock, view.settings.playerCount};
+    for (int i = 0; i < 3; ++i) {
+        if ((optionOn[i].target() > 0.5f) != options[i]) optionOn[i].set(options[i] ? 1.0f : 0.0f, now, 0.2f, ease::standard);
     }
     if (!dragging) {
         squareX.jump(stateX);
@@ -212,7 +221,7 @@ void SettingsWindow::sendPosition(bool immediately) {
 void SettingsWindow::layoutWindow() {
     const float monitorHeight = (WIDTH - 38) * view.screen.height / std::max(1, view.screen.width);
     const float list = std::min(listContent, LIST_MAX) * listHeight.value(nowSeconds());
-    contentHeight = page != Page::Main ? signInHeight() : 1 + 48 + 2 + 25.8f + 42 + list + 7 + 16.1f + 12 + 25.8f + monitorHeight + 8 + 16.1f + 22 + 25.8f + 24 + 22 + 25.8f + 24 + 22 + 25.8f + 42 + 16 + 44 + 1;
+    contentHeight = page != Page::Main ? signInHeight() : 1 + 48 + 2 + 25.8f + 42 + list + 7 + 16.1f + 12 + 25.8f + monitorHeight + 8 + 16.1f + 22 + 25.8f + 24 + 22 + 25.8f + 24 + 22 + 25.8f + 42 + 22 + 34 + 16 + 44 + 1;
     const int width = static_cast<int>(std::lround(WIDTH * scale));
     const int height = static_cast<int>(std::ceil(contentHeight * scale));
     surface.resize(width, height);
@@ -237,6 +246,7 @@ bool SettingsWindow::animating(double now) const {
                   guideV.moving(now) || guideH.moving(now) || previewNight.moving(now) || pill.moving(now) ||
                   faceMain.moving(now) || faceConfirm.moving(now) || faceOut.moving(now) || closeHover.moving(now);
     for (const Tween& tween : segText) moving |= tween.moving(now);
+    for (const Tween& tween : optionOn) moving |= tween.moving(now);
     for (const Tween& tween : linkHover) moving |= tween.moving(now);
     for (int i = 0; i < 2; ++i) moving |= thumbRing[i].moving(now) || thumbScale[i].moving(now);
     return moving || page != Page::Main || pageIn.moving(now) || agreeTick.moving(now) || goEnabled.moving(now) || goScale.moving(now);
@@ -586,7 +596,37 @@ void SettingsWindow::paint() {
                 add(Part::Colour, i, rect(cellLeft, y + 4, cellLeft + cell, y + 38));
             }
         }
-        y += 42 + 16;
+        y += 42 + 22;
+
+        {
+            const wchar_t* names[] = {L"Open with Rust", L"Clock", L"Player count"};
+            const char* keys[] = {"withrust", "clock", "count"};
+            const char* shapes[] = {POWER, CLOCK, PEOPLE};
+            int hovered = -1;
+            for (int i = 0; i < 3; ++i) {
+                if (hovering(Part::Option, i)) hovered = i;
+            }
+            if (hovered < 0) {
+                text(L"Options", 12, DWRITE_FONT_WEIGHT_NORMAL, left + 2, y, 34, DIM);
+            } else {
+                const float x = left + 2 + text(names[hovered], 12, DWRITE_FONT_WEIGHT_NORMAL, left + 2, y, 34, TEXT) + 6;
+                text(optionOn[hovered].target() > 0.5f ? L"On" : L"Off", 12, DWRITE_FONT_WEIGHT_NORMAL, x, y, 34, DIM);
+            }
+            for (int i = 0; i < 3; ++i) {
+                const D2D1_POINT_2F centre{right - 17 - (2 - i) * 40.0f, y + 17};
+                const float lit = optionOn[i].value(now);
+                const bool hover = hovering(Part::Option, i);
+                const D2D1_COLOR_F off = hover ? gfx::rgba(0x25, 0x28, 0x28) : PANEL;
+                context->FillEllipse(D2D1::Ellipse(centre, 17, 17), colour(gfx::mix(off, ACCENT, lit)));
+                const D2D1_COLOR_F ink = gfx::mix(gfx::rgba(255, 255, 255, hover ? 0.75f : 0.45f), TEXT, lit);
+                context->SetTransform(D2D1::Matrix3x2F::Scale(15 / 24.0f, 15 / 24.0f) * D2D1::Matrix3x2F::Translation(centre.x - 7.5f, centre.y - 7.5f) *
+                                      D2D1::Matrix3x2F::Scale(scale, scale));
+                context->DrawGeometry(path(keys[i], shapes[i]), colour(ink), 2, roundStroke.Get());
+                context->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale));
+                add(Part::Option, i, rect(centre.x - 17, y, centre.x + 17, y + 34));
+            }
+        }
+        y += 34 + 16;
 
         {
             const D2D1_RECT_F account = rect(1, y, WIDTH - 1, y + 44);
@@ -701,6 +741,9 @@ void SettingsWindow::pressed(Part part, int index) {
         if (onColours) onColours(next);
         break;
     }
+    case Part::Option:
+        if (onOption) onOption(index);
+        break;
     case Part::Logout:
         setFace(AccountFace::Confirm);
         break;
