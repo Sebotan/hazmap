@@ -1,6 +1,6 @@
 # Hazmap
 
-A Rust+ minimap overlay for Windows, written in C++ (Direct2D, DirectWrite, WinHTTP).
+A Rust+ minimap overlay for Windows, written in C++ (Direct2D, DirectWrite, WinHTTP). https://sebotan.github.io/hazmap/
 
 Designed and coded by me with some assistance of AI.
 
