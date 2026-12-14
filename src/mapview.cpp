@@ -318,7 +318,7 @@ void MapView::wheel(float deltaY) {
         zoomOriginX = ((side / 2 - offsetX) / canvasScale - currentPanX()) / zoom;
         zoomOriginY = ((side / 2 - offsetY) / canvasScale - currentPanY()) / zoom;
     }
-    targetZoom = std::clamp(targetZoom * factor, 1.0f, 10.0f);
+    targetZoom = std::clamp(targetZoom * factor, 1.0f, 22.5f);
     zoomEaseBase = 1e-6f;
 }
 
