@@ -42,3 +42,5 @@ Output goes to `out\`: `Hazmap.exe`, `HazmapInstaller.exe` (with Hazmap packed i
 Fonts and icons from other projects are credited in `THIRD-PARTY-NOTICES.txt`.
 
 Hazmap is fan-made and not made by or connected to Facepunch Studios or Valve.
+
+Copyright (c) 2026 Seabass. Licensed under [GPL-3.0](LICENSE).
