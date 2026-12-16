@@ -10,7 +10,7 @@ The UI was designed in Figma:
 
 ![Hazmap in game](docs/in-game.png)
 
-Not the best example (I got raided) but its nice to see where home used to be
+Not the best example (I got raided) but its nice to see where home used to be (version 1.0)
 
 ## Install
 
