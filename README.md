@@ -8,6 +8,10 @@ The UI was designed in Figma:
 
 ![Hazmap screens in Figma](docs/figma.png)
 
+![Hazmap in game](docs/in-game.png)
+
+Not the best example (I got raided) but its nice to see where home used to be
+
 ## Install
 
 Download `HazmapInstaller.exe` from [Releases](https://github.com/Sebotan/hazmap/releases/latest) and run it.
