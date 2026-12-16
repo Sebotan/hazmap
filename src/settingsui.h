@@ -47,6 +47,7 @@ public:
     void open(HINSTANCE instance, const SettingsView& view);
     void update(const SettingsView& view);
     bool isOpen() const { return handle != nullptr; }
+    bool isActive() const { return handle && GetForegroundWindow() == handle; }
     HWND window() const { return handle; }
     void close();
     static LRESULT CALLBACK proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
@@ -105,7 +106,7 @@ private:
     std::array<Tween, 2> thumbRing{Tween{0}, Tween{0}}, thumbScale{Tween{1}, Tween{1}};
     Tween pill{0};
     std::array<Tween, 3> segText;
-    std::array<Tween, 3> optionOn;
+    std::array<Tween, 4> optionOn;
     AccountFace face = AccountFace::In;
     Tween faceMain{0}, faceConfirm{1}, faceOut{1};
     Tween closeHover{0};

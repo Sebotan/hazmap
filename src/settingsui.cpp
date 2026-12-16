@@ -36,6 +36,7 @@ constexpr char AUTO_HALF[] = "M12 4a8 8 0 0 1 0 16Z";
 constexpr char POWER[] = "M12 3v8M17.7 6.6a8 8 0 1 1-11.4 0";
 constexpr char CLOCK[] = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2";
 constexpr char PEOPLE[] = "M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M5 7.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0M22 20v-1.5a4 4 0 0 0-3-3.87M16 3.63a4 4 0 0 1 0 7.75";
+constexpr char FOCUS[] = "M3 7.5V5a2 2 0 0 1 2-2h2.5M16.5 3H19a2 2 0 0 1 2 2v2.5M21 16.5V19a2 2 0 0 1-2 2h-2.5M7.5 21H5a2 2 0 0 1-2-2v-2.5M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0";
 constexpr char LOGOUT[] = "M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9.5";
 constexpr char CHEVRON[] = "M2.5 4.5 6 8l3.5-3.5";
 constexpr char CHECK[] = "M2.5 6.2 5 8.6 9.5 3.6";
@@ -84,8 +85,8 @@ void SettingsWindow::open(HINSTANCE module, const SettingsView& next) {
     previewNight.jump(stateColours == Colours::Night ? 1.0f : 0.0f);
     pill.jump(static_cast<float>(static_cast<int>(stateColours)));
     for (int i = 0; i < 3; ++i) segText[i].jump(i == static_cast<int>(stateColours) ? 1.0f : 0.0f);
-    const bool options[] = {view.settings.withRust, view.settings.clock, view.settings.playerCount};
-    for (int i = 0; i < 3; ++i) optionOn[i].jump(options[i] ? 1.0f : 0.0f);
+    const bool options[] = {view.settings.withRust, view.settings.clock, view.settings.playerCount, view.settings.focus};
+    for (int i = 0; i < 4; ++i) optionOn[i].jump(options[i] ? 1.0f : 0.0f);
 
     MONITORINFO info{sizeof info};
     GetMonitorInfoW(monitor, &info);
@@ -131,8 +132,8 @@ void SettingsWindow::syncFromView() {
         previewNight.set(stateColours == Colours::Night ? 1.0f : 0.0f, now, 0.8f, ease::standard);
         for (int i = 0; i < 3; ++i) segText[i].set(i == static_cast<int>(stateColours) ? 1.0f : 0.0f, now, 0.2f, ease::standard);
     }
-    const bool options[] = {view.settings.withRust, view.settings.clock, view.settings.playerCount};
-    for (int i = 0; i < 3; ++i) {
+    const bool options[] = {view.settings.withRust, view.settings.clock, view.settings.playerCount, view.settings.focus};
+    for (int i = 0; i < 4; ++i) {
         if ((optionOn[i].target() > 0.5f) != options[i]) optionOn[i].set(options[i] ? 1.0f : 0.0f, now, 0.2f, ease::standard);
     }
     if (!dragging) {
@@ -599,11 +600,11 @@ void SettingsWindow::paint() {
         y += 42 + 22;
 
         {
-            const wchar_t* names[] = {L"Open with Rust", L"Clock", L"Player count"};
-            const char* keys[] = {"withrust", "clock", "count"};
-            const char* shapes[] = {POWER, CLOCK, PEOPLE};
+            const wchar_t* names[] = {L"Open with Rust", L"Clock", L"Player count", L"Focus"};
+            const char* keys[] = {"withrust", "clock", "count", "focus"};
+            const char* shapes[] = {POWER, CLOCK, PEOPLE, FOCUS};
             int hovered = -1;
-            for (int i = 0; i < 3; ++i) {
+            for (int i = 0; i < 4; ++i) {
                 if (hovering(Part::Option, i)) hovered = i;
             }
             if (hovered < 0) {
@@ -612,8 +613,8 @@ void SettingsWindow::paint() {
                 const float x = left + 2 + text(names[hovered], 12, DWRITE_FONT_WEIGHT_NORMAL, left + 2, y, 34, TEXT) + 6;
                 text(optionOn[hovered].target() > 0.5f ? L"On" : L"Off", 12, DWRITE_FONT_WEIGHT_NORMAL, x, y, 34, DIM);
             }
-            for (int i = 0; i < 3; ++i) {
-                const D2D1_POINT_2F centre{right - 17 - (2 - i) * 40.0f, y + 17};
+            for (int i = 0; i < 4; ++i) {
+                const D2D1_POINT_2F centre{right - 17 - (3 - i) * 40.0f, y + 17};
                 const float lit = optionOn[i].value(now);
                 const bool hover = hovering(Part::Option, i);
                 const D2D1_COLOR_F off = hover ? gfx::rgba(0x25, 0x28, 0x28) : PANEL;

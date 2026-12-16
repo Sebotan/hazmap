@@ -692,6 +692,13 @@ LRESULT Overlay::handle_message(UINT message, WPARAM wparam, LPARAM lparam) {
         if (hit != Hit::None) setRail(!railOpen);
         return 0;
     }
+    case WM_RBUTTONUP: {
+        const auto p = point();
+        const Hit hit = hitTest(p.x, p.y);
+        const bool onMap = hit == Hit::Map || hit == Hit::Square || hit == Hit::StateButton;
+        if (onMap && !dragging && onOpenSettings) onOpenSettings();
+        return 0;
+    }
     case WM_MOUSEWHEEL: {
         POINT cursor{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
         ScreenToClient(handle, &cursor);

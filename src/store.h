@@ -18,6 +18,7 @@ struct Settings {
     bool withRust = false;
     bool clock = true;
     bool playerCount = true;
+    bool focus = false;
 };
 
 namespace store {

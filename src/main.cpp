@@ -16,9 +16,9 @@ constexpr UINT WM_TRAY = WM_APP + 20;
 constexpr UINT WM_RUST = WM_APP + 21;
 constexpr UINT WM_ASSETS = WM_APP + 22;
 constexpr UINT_PTR RUST_TIMER = 1;
+constexpr UINT_PTR FOCUS_TIMER = 2;
 constexpr wchar_t RUST_PLUS[] = L"https://app.playrust.com/";
-// TODO pairing help page
-constexpr wchar_t HELP_PAGE[] = L"";
+constexpr wchar_t HELP_PAGE[] = L"https://sebotan.github.io/hazmap/";
 
 HINSTANCE module = nullptr;
 HWND host = nullptr;
@@ -30,28 +30,58 @@ LiveData live;
 NOTIFYICONDATAW tray{};
 bool loggingOut = false;
 bool rustOpen = true;
+bool inFront = true;
+HWINEVENTHOOK focusWatch = nullptr;
 
-bool rustRunning() {
+// 0 when rust isnt running
+DWORD rustProcess() {
+    static DWORD last = 0;
     HANDLE list = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (list == INVALID_HANDLE_VALUE) return true;
+    if (list == INVALID_HANDLE_VALUE) return last;
     PROCESSENTRY32W entry{sizeof entry};
-    bool found = false;
-    for (BOOL more = Process32FirstW(list, &entry); more && !found; more = Process32NextW(list, &entry)) {
-        found = _wcsicmp(entry.szExeFile, L"RustClient.exe") == 0;
+    last = 0;
+    for (BOOL more = Process32FirstW(list, &entry); more && !last; more = Process32NextW(list, &entry)) {
+        if (_wcsicmp(entry.szExeFile, L"RustClient.exe") == 0) last = entry.th32ProcessID;
     }
     CloseHandle(list);
-    return found;
+    return last;
+}
+
+void watchRust();
+
+void CALLBACK focusMoved(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD) {
+    watchRust();
+    // windows can be mid switch here so look again in a moment
+    SetTimer(host, FOCUS_TIMER, 150, nullptr);
+}
+
+// our own settings count too so you can still see the map while changing it
+void checkFocus(DWORD rustId) {
+    HWND front = GetForegroundWindow();
+    if (!front) return;
+    DWORD owner = 0;
+    GetWindowThreadProcessId(front, &owner);
+    inFront = settings.isActive() || (rustId && owner == rustId);
 }
 
 // with rust on we just hide and go quiet when the game isnt running
 void watchRust() {
     const bool waiting = store::get().withRust;
-    if (waiting) SetTimer(host, RUST_TIMER, 2000, nullptr);
+    const bool focus = store::get().focus;
+    if (waiting || focus) SetTimer(host, RUST_TIMER, 2000, nullptr);
     else KillTimer(host, RUST_TIMER);
-    const bool open = !waiting || rustRunning();
+    if (focus && !focusWatch) {
+        focusWatch = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, focusMoved, 0, 0, WINEVENT_OUTOFCONTEXT);
+    } else if (!focus && focusWatch) {
+        UnhookWinEvent(focusWatch);
+        focusWatch = nullptr;
+    }
+    const DWORD rustId = waiting || focus ? rustProcess() : 0;
+    const bool open = !waiting || rustId;
+    if (focus) checkFocus(rustId);
     if (open != rustOpen) logLine(open ? "rust opened" : "waiting for rust");
     rustOpen = open;
-    overlay.hold(!open);
+    overlay.hold(!open || (focus && !inFront));
     rust.setPaused(!open);
 }
 
@@ -189,9 +219,12 @@ void wireSettings() {
         if (option == 0) next.withRust = !next.withRust;
         if (option == 1) next.clock = !next.clock;
         if (option == 2) next.playerCount = !next.playerCount;
+        if (option == 3) next.focus = !next.focus;
         store::set(next);
         if (option == 0) {
             if (!isDev()) setup::startWithWindows(next.withRust);
+            watchRust();
+        } else if (option == 3) {
             watchRust();
         } else {
             overlay.badgesChanged();
@@ -201,9 +234,7 @@ void wireSettings() {
     settings.onServer = [](const std::string& id) { rust.switchServer(id); };
     settings.onRefresh = [] { rust.refreshServers(); };
     settings.onPair = [] { openWeb(RUST_PLUS); };
-    settings.onHelp = [] {
-        if (*HELP_PAGE) openWeb(HELP_PAGE);
-    };
+    settings.onHelp = [] { openWeb(HELP_PAGE); };
     settings.onSignIn = [] { rust.signIn(); };
     settings.onSignOut = logOut;
     settings.onCancelSignIn = [] { rust.cancelLogin(); };
@@ -227,7 +258,8 @@ LRESULT CALLBACK hostProc(HWND window, UINT message, WPARAM wparam, LPARAM lpara
         return 0;
     }
     case WM_TIMER:
-        if (wparam == RUST_TIMER) watchRust();
+        if (wparam == FOCUS_TIMER) KillTimer(host, FOCUS_TIMER);
+        if (wparam == RUST_TIMER || wparam == FOCUS_TIMER) watchRust();
         return 0;
     case WM_ASSETS:
         assets::install();

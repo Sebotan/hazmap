@@ -55,6 +55,7 @@ Settings load() {
     settings.withRust = json["withRust"].type == Json::Type::Bool && json["withRust"].boolean;
     settings.clock = json["clock"].type != Json::Type::Bool || json["clock"].boolean;
     settings.playerCount = json["playerCount"].type != Json::Type::Bool || json["playerCount"].boolean;
+    settings.focus = json["focus"].type == Json::Type::Bool && json["focus"].boolean;
     return settings;
 }
 
@@ -72,7 +73,8 @@ void save(const Settings& settings) {
     text += std::string("  \"topmostSkipped\": ") + (settings.topmostSkipped ? "true" : "false") + ",\n";
     text += std::string("  \"withRust\": ") + (settings.withRust ? "true" : "false") + ",\n";
     text += std::string("  \"clock\": ") + (settings.clock ? "true" : "false") + ",\n";
-    text += std::string("  \"playerCount\": ") + (settings.playerCount ? "true" : "false") + "\n}\n";
+    text += std::string("  \"playerCount\": ") + (settings.playerCount ? "true" : "false") + ",\n";
+    text += std::string("  \"focus\": ") + (settings.focus ? "true" : "false") + "\n}\n";
     if (!writeFile(settingsFile(), Bytes(text.begin(), text.end()))) logLine("could not save settings");
 }
 
